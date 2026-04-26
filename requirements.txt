@@ -1,0 +1,20 @@
+pdfplumber 
+langchain 
+langchain-pinecone
+ sentence-transformers 
+ pinecone-client 
+ python-dotenv
+ streamlit
+ langgraph
+ langchain-huggingface
+ langchain-groq
+ langchain-google-genai
+ pydantic
+ langchain_community
+pandas
+networkx
+
+datasets
+
+langchain-openai
+pymupdf

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Data Files (Keep only the core Knowledge Graph)
+Data/*
+!Data/medical_kg.csv
+!Data/icd11_cache.json
+!Data/medical_kg.meta.json
+
+# Exclude large raw datasets and redundant graphs
+Data/gale_kg.csv
+Data/critical_kg.csv
+Data/kg.csv
+Data/PrimeKG.csv
+Data/*.pdf
+Data/*.xml
+
+# IDEs
+.vscode/
+.idea/
+build_medical_kg.log
+scripts/discover_icd_url.py
