@@ -24,3 +24,4 @@ Data/*.xml
 .idea/
 build_medical_kg.log
 scripts/discover_icd_url.py
+scripts/smoke_test.py

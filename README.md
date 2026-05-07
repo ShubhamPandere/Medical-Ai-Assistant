@@ -1,77 +1,93 @@
-# 🩺 Medical AI Assistant
+# Medical AI Assistant
 
-This is a clinical tool that helps analyze doctor-patient conversations. It uses a mix of Knowledge Graphs, AI agents, and live web search to generate organized medical reports from transcripts.
+This repository contains a research/demo clinical assistant for analyzing doctor-patient conversations. It combines Knowledge Graph retrieval, vector retrieval, optional live web search, and hosted LLM reasoning to generate structured medical reports.
 
----
+## What it does
 
-## 🚀 What it does
+- `Graph-RAG`: Uses a structured medical graph to ground disease-symptom links.
+- `Vector RAG`: Retrieves supporting evidence from the indexed medical reference corpus.
+- `Agentic RAG`: Optionally searches trusted live medical sources when local evidence is not enough.
+- `Audio + Transcript Input`: Accepts uploaded consultation audio or pasted transcripts.
+- `Structured Output`: Produces a clinical summary, differential diagnoses, follow-up questions, grounded red flags, and evidence items.
 
-- **Graph-RAG**: Uses a structured medical graph to find common diseases based on symptoms.
-- **Agentic Search**: The AI decides on its own if it needs to search the web (CDC, WHO, MedlinePlus) to find more info.
-- **Transcriptions**: You can upload audio or paste a transcript, and it will summarize everything for you.
-- **Clean Reports**: It gives you a clean breakdown of possible diagnoses, a plan, and any red flags to watch out for.
+## Setup
 
----
+### 1. Install dependencies
 
-## 🛠️ How to set it up
-
-### 1. Get your keys
-You'll need a few API keys to get started:
-- [Groq](https://console.groq.com/) (Main AI brain)
-- [Google Gemini](https://aistudio.google.com/) (Embeddings)
-- [Tavily](https://tavily.com/) (Web search)
-- [Pinecone](https://pinecone.io/) (Vector database)
-
-### 2. Install
 ```bash
-# Clone and enter
-git clone https://github.com/your-username/Medical_AI_Assistant.git
-cd Medical_AI_Assistant
-
-# Set up your environment
 python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 3. Environment Config
-Create a `.env` file in the root:
+### 2. Configure environment
+
+Create a `.env` file in the repository root:
+
 ```env
+OPEN_ROUTER_API_KEY=your_key
 GROQ_API_KEY=your_key
-GOOGLE_API_KEY=your_key
 TAVILY_API_KEY=your_key
 PINECONE_API_KEY=your_key
 ICD_CLIENT_ID=your_id
 ICD_CLIENT_SECRET=your_secret
+
+PRIMARY_MODEL=google/gemma-4-31b-it:free
+FRONTIER_MODEL=google/gemma-4-31b-it:free
+EXTRACTION_MODEL=google/gemma-4-31b-it:free
+FALLBACK_MODEL=llama-3.3-70b-versatile
+
+DEFAULT_TEMPERATURE=0
+DEFAULT_TOP_P=1
+DEFAULT_SEED=7
+DEFAULT_MAX_TOKENS=1200
+TOP_K=5
+INDIC_MODEL_PATH=Data/models/indic_conformer_model
 ```
 
-### 4. Load the Data
-The app needs a few things to work properly:
+### 3. Build and ingest data
 
-#### A. Build the Graph
-This creates a local `medical_kg.csv` using MedlinePlus data:
 ```bash
 python scripts/build_medical_kg.py
-```
-
-#### B. Upload the Encyclopedia
-Run this once to upload the medical knowledge to your Pinecone index:
-```bash
 python scripts/ingest.py
 ```
 
-### 5. Run the App
+### 4. Run the app
+
 ```bash
 streamlit run app.py
 ```
 
----
+## Model policy
 
-## 📂 More Info
+- Primary hosted model: `google/gemma-4-31b-it:free`
+- Frontier/extraction model: same pinned hosted model by default
+- Fallback model: `llama-3.3-70b-versatile` via Groq
+- The app intentionally avoids random free-model routers for presentation stability
 
-If you want to know how the internals work, check these out:
-- [Architecture](docs/ARCHITECTURE.md): How the data flows.
-- [Knowledge Graph](docs/KNOWLEDGE_GRAPH.md): How the graph was built.
-- [AI Agent](docs/AGENTIC_RAG.md): How the web search tool works.
+## Determinism notes
 
-*Note: This is a project for research/demo purposes. Always talk to a real doctor.*
+- The build is configured for a more reproducible demo: fixed prompt templates, `temperature=0`, `top_p=1`, fixed `seed`, fixed `max_tokens`, and stable route selection defaults.
+- Hosted LLMs may still vary slightly across providers, so the correct claim is "more stable and reproducible," not "perfectly deterministic."
+
+## Smoke test
+
+Run the non-destructive smoke checks after installing dependencies:
+
+```bash
+python scripts/smoke_test.py
+```
+
+## Known limitations
+
+- This is a research/demo system, not a medical device or diagnostic engine.
+- Clinical quality still depends on transcript quality, retrieval quality, and external provider availability.
+- Audio transcription, live search, and vector retrieval each require optional external services or local model assets.
+
+## More info
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Technical Detail](docs/ARCHITECTURE_DETAIL.md)
+- [Agentic RAG](docs/AGENTIC_RAG.md)
+
+Always consult a licensed clinician for medical decisions.

@@ -2,21 +2,18 @@ from core._pipeline_common import generate_medical_report, get_llm
 from core.schemas import MedicalReport
 
 def run_cot_pipeline(text: str):
-    llm = get_llm("groq")
-    
     # We ask the LLM to think first, then provide the structured report
     system_msg = (
         "You are an expert Clinical Diagnostician. Use a Chain-of-Thought approach.\n"
         "1. Analyze symptoms and cluster them.\n"
-        "2. Check for red flags.\n"
-        "3. Rank differential diagnoses.\n"
-        "4. Formulate follow-up questions.\n\n"
-        "IMPORTANT: Provide your internal reasoning first, then the final report."
+        "2. Check for red flags. Only include them if explicitly stated.\n"
+        "3. Rank differential diagnoses based strictly on evidence.\n"
+        "4. Formulate specific, targeted follow-up questions to rule out the top diagnoses.\n\n"
+        "IMPORTANT: If thought_process is used, keep it brief and high level. Do not reveal hidden chain-of-thought."
     )
     
-    # We use the standard structured generator but we'll manually handle the thought process
-    # by asking for a detailed thought field.
-    report = generate_medical_report(text, "cot")
+    # We use the standard structured generator with our specialized CoT system prompt
+    report = generate_medical_report(text, "cot", system_msg_override=system_msg)
     
     # Since generate_medical_report uses with_structured_output, the LLM 
     # should already be filling the fields. We will ensure the clinical_summary 

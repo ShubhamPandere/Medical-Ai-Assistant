@@ -14,7 +14,10 @@ from utils.preprocessing import clean_text, extract_keywords, normalize_transcri
 from core.schemas import EvidenceItem, MedicalReport
 
 try:  # optional runtime dependencies
-    from langchain_community.embeddings import HuggingFaceEmbeddings
+    try:
+        from langchain_huggingface import HuggingFaceEmbeddings
+    except ImportError:
+        from langchain_community.embeddings import HuggingFaceEmbeddings
 except ModuleNotFoundError:  # pragma: no cover
     HuggingFaceEmbeddings = None  # type: ignore[assignment]
 
@@ -34,7 +37,7 @@ except ModuleNotFoundError:  # pragma: no cover
 
 DEFAULT_INDEX_NAME = "medical-rag"
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-DEFAULT_TOP_K = 3
+DEFAULT_TOP_K = 5
 
 _vectorstore: Any | None = None
 _retriever: Any | None = None
@@ -77,7 +80,8 @@ def get_retriever():
         return None
 
     try:
-        _retriever = vectorstore.as_retriever(search_kwargs={"k": DEFAULT_TOP_K})
+        from core.config import CONFIG
+        _retriever = vectorstore.as_retriever(search_kwargs={"k": CONFIG.top_k})
     except Exception:
         _retriever = None
     return _retriever
@@ -92,6 +96,20 @@ def _make_fallback_docs(query: str) -> list[Document]:
     ]
 
 
+def _dedupe_docs(docs: Sequence[Document], limit: int = DEFAULT_TOP_K) -> list[Document]:
+    deduped: list[Document] = []
+    seen: set[str] = set()
+    for doc in docs:
+        snippet = clean_text(getattr(doc, "page_content", ""))[:220].lower()
+        if not snippet or snippet in seen:
+            continue
+        seen.add(snippet)
+        deduped.append(doc)
+        if len(deduped) >= limit:
+            break
+    return deduped
+
+
 def retrieve_context(query: str) -> list[Document]:
     query = translate_if_needed(normalize_transcript(query))
     docs: list[Document] = []
@@ -102,6 +120,8 @@ def retrieve_context(query: str) -> list[Document]:
             docs = list(retriever.invoke(query))
         except Exception:
             docs = []
+
+    docs = _dedupe_docs(docs, limit=DEFAULT_TOP_K)
 
     if not docs:
         docs = _make_fallback_docs(query)
@@ -114,8 +134,8 @@ def format_context(docs: Sequence[Document]) -> str:
         metadata = getattr(doc, "metadata", None) or {}
         source = metadata.get("source") or metadata.get("file_name") or metadata.get("title") or "unknown"
         snippet = clean_text(getattr(doc, "page_content", ""))
-        if len(snippet) > 900:
-            snippet = snippet[:900].rstrip() + "..."
+        if len(snippet) > 550:
+            snippet = snippet[:550].rstrip() + "..."
         parts.append(f"[{idx}] Source: {source}\n{snippet}")
     return "\n\n".join(parts)
 
@@ -138,7 +158,7 @@ def build_evidence_items(docs: Iterable[Document]) -> list[EvidenceItem]:
     return items
 
 
-from core._pipeline_common import build_report, priority_keywords, scenario_from_text, generate_medical_report
+from core._pipeline_common import build_report, generate_medical_report
 
 
 def build_medical_report(transcript: str, context_docs: Sequence[Document]) -> MedicalReport:

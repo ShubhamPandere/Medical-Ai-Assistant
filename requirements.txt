@@ -1,20 +1,23 @@
-pdfplumber 
-langchain 
-langchain-pinecone
- sentence-transformers 
- pinecone-client 
- python-dotenv
- streamlit
- langgraph
- langchain-huggingface
- langchain-groq
- langchain-google-genai
- pydantic
- langchain_community
-pandas
-networkx
-
 datasets
-
+groq
+huggingface_hub
+langchain
+langchain-community
+langchain-core
+langchain-google-genai
+langchain-groq
+langchain-huggingface
 langchain-openai
+langchain-pinecone
+langgraph
+networkx
+pandas
+pdfplumber
+pinecone
+pydantic
 pymupdf
+python-dotenv
+requests
+sarvamai
+sentence-transformers
+streamlit

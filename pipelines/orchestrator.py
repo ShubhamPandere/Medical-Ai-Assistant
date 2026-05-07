@@ -34,19 +34,30 @@ def normalize_route(route: str | None) -> str:
 
 def select_route(text: str) -> str:
     lowered = text.lower()
-    if any(k in lowered for k in ["primekg", "graph", "drug interaction", "contraindication"]):
+    symptom_terms = ["pain", "fever", "cough", "headache", "nausea", "rash", "breathing", "stomach", "vomit"]
+    graph_terms = ["drug interaction", "contraindication", "allergy to", "side effect", "interaction between"]
+    live_terms = ["new drug", "latest guideline", "recent outbreak", "rare disease", "rare condition", "updated recommendation"]
+    reasoning_terms = ["why", "reason", "explain", "differential", "thinking"]
+
+    if any(k in lowered for k in graph_terms):
         return "graph_rag"
-    if any(k in lowered for k in ["uncertain", "multi-hop", "multiple conditions", "complex", "severe"]):
+    if any(k in lowered for k in live_terms):
         return "agentic_rag"
-    if any(k in lowered for k in ["why", "reason", "explain", "differential", "thinking"]):
+    if any(k in lowered for k in reasoning_terms):
         return "cot"
-    if any(k in lowered for k in ["lookup", "evidence", "guideline", "reference", "source"]):
+    if any(k in lowered for k in ["lookup", "evidence", "reference", "source"]):
         return "rag"
+    if sum(1 for term in symptom_terms if term in lowered) >= 2:
+        return "graph_rag"
     return "few_shot"
 
 
-def run_analysis(raw_text: str, route: str | None = None) -> PipelineResult:
-    cleaned = translate_if_needed(normalize_transcript(raw_text))
+def run_analysis(raw_text: str, route: str | None = None, translated_text: str | None = None) -> PipelineResult:
+    if translated_text:
+        cleaned = translate_if_needed(normalize_transcript(translated_text))
+    else:
+        cleaned = translate_if_needed(normalize_transcript(raw_text))
+        
     selected_route = normalize_route(route)
     if selected_route == "auto":
         selected_route = select_route(cleaned)
@@ -68,4 +79,3 @@ def run_analysis(raw_text: str, route: str | None = None) -> PipelineResult:
         raw_text=raw_text, 
         route=selected_route
     )
-

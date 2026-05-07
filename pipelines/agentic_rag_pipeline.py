@@ -12,10 +12,15 @@ def run_agentic_rag_pipeline(text: str):
     # 2. Clinical Extraction
     formal_entities = extract_and_normalize_entities(text)
     entities_str = ", ".join(formal_entities)
+    combined_context = vector_context
     
     # 3. Autonomous Reasoning Loop
     llm = get_llm("groq")
     tools = get_medical_tools()
+    if llm is None:
+        print("Agentic RAG: Tool-capable LLM unavailable. Falling back to grounded local evidence.")
+        return generate_medical_report(text, "agentic_rag", context=combined_context)
+
     llm_with_tools = llm.bind_tools(tools)
     
     system_msg = (
@@ -50,7 +55,7 @@ def run_agentic_rag_pipeline(text: str):
             print("Agentic RAG: Decision -> Use Local Evidence.")
 
         # 4. Final Synthesis
-        combined_context = f"{vector_context}\n{live_context}"
+        combined_context = f"{vector_context}\n{live_context}".strip()
         report = generate_medical_report(text, "agentic_rag", context=combined_context)
         
         # Track the agent's thought process

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from core._pipeline_common import build_report, priority_keywords, scenario_from_text, generate_medical_report
+from core._pipeline_common import generate_medical_report
 from core.schemas import MedicalReport
 
 
@@ -20,14 +20,6 @@ FEW_SHOT_EXAMPLES = [
 ]
 
 
-def _few_shot_evidence(text: str) -> list[str]:
-    scenario = scenario_from_text(text)
-    keywords = priority_keywords(text)
-    evidence = [f"Scenario matched: {scenario}"]
-    if keywords:
-        evidence.append(f"Priority symptom keywords: {', '.join(keywords[:4])}")
-    evidence.append("Compared against few-shot examples with similar symptom patterns.")
-    return evidence
 
 
 def run_few_shot_pipeline(text: str) -> MedicalReport:
